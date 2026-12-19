@@ -1,0 +1,231 @@
+﻿MI FINCA AL DÍA - PARA B
+========================
+19 de diciembre de 2026. El código se congela a las 14:45.
+
+
+1. LO MÁS IMPORTANTE
+--------------------
+Teníamos DOS programas con DOS bases de datos separadas.
+Tu panel nunca iba a ver lo que guardaba el bot.
+
+Ya está unido: tu panel corre dentro del programa del bot.
+Un solo programa, una sola base, un solo puerto (8090).
+
+Desde ahora:
+- NO sigas trabajando en tu copia. Pídele a A la versión unida y
+  trabaja sobre ella.
+- Tu trabajo está en: src/main/resources/static/index.html
+- NO cambies las clases Java ni los nombres de los campos sin avisar a A.
+- Usamos Java 21, no 25.
+- CAMBIO DE SEGURIDAD: el enlace /?finca=CODIGO ahora solo es público
+  para la finca de ejemplo. Las demás se abren con el enlace que da el
+  bot: sirve UNA vez, vence en 20 minutos y deja la sesión abierta 7
+  días en ese celular. Si se reenvía ya usado, no abre.
+- index.html cambió. Si ya habías editado el tuyo, NO lo pegues encima:
+  pasa tus cuadros nuevos a esta versión.
+- La finca de ejemplo es sanjose-7k2m y sigue dando los mismos
+  números: Cacao gana 120, Plátano pierde 15, Ganado gana 43,
+  total gana 148.
+
+
+2. QUÉ TENÍA CADA UNO
+---------------------
+LO QUE TENÍA A Y TÚ NO
+- Eventos COSECHA y ACTIVIDAD. Tu programa solo aceptaba GASTO,
+  VENTA, VACUNA, PARTO y TRATAMIENTO, y habría fallado al leerlos.
+- producto: qué se aplicó o se obtuvo (mancozeb, leche).
+- momento: "en la mañana".
+- chatId: qué chat de Telegram hizo la anotación. Es privado y
+  nunca llega a la página.
+- Tabla usuario: qué finca tiene cada persona y en qué pregunta
+  del registro va.
+- Tabla entrada: mensajes esperando. Así no se pierden si se cae
+  el internet.
+- El nombre de cada animal en destino ("Lola", "Canela").
+
+LO QUE TENÍAS TÚ Y A NO
+- La página web completa y la página del QR.
+- La API /api/panel.
+- Las anotaciones de ejemplo de la Finca San José.
+- Sumar todos los animales en una sola fila: Ganado.
+- Mostrar en $0 lo que la finca produce y aún no tiene anotaciones.
+- Juntar "platano", "Plátano " y "PLÁTANO" en la misma fila.
+- El cuadro de gasto en químicos.
+Todo esto se conservó.
+
+LO QUE LOS DOS TENÍAN, PERO DISTINTO
+- Código de la finca: tú fincaId, A codigo. Quedó codigo.
+- Qué produce: tú una tabla aparte (finca_produce), A tres columnas.
+  Quedaron las tres columnas: platano, cacao, ganado (sí o no).
+- Enlace: tú ?finca=, A ?f=. Quedó ?finca=
+- Hectáreas de San José: tú 12, A 8. Quedó 12.
+- Animales: tú guardabas "Ganado", A "Lola". Se guarda "Lola" y se
+  suma en la fila Ganado.
+
+
+3. LA BASE DE DATOS ÚNICA
+-------------------------
+TABLA finca
+  codigo, chat_id, nombre, dueno, hectareas, platano, cacao, ganado
+
+TABLA registro (cada anotación)
+  id, finca_id, chat_id
+  fecha           día en que pasó (AAAA-MM-DD)
+  destino         Cacao, Plátano, Ganado, Finca general o el animal
+  evento          GASTO, VENTA, COSECHA, ACTIVIDAD, VACUNA, PARTO,
+                  TRATAMIENTO
+  categoria       QUIMICO, ORGANICO (nuevo), SANIDAD, JORNAL, OTRO
+  monto           dólares; puede estar vacío
+  cantidad, unidad
+  producto, momento, nota
+  proxima_fecha   cuándo toca otra vez
+  estado          PENDIENTE o CONFIRMADO
+
+  Columnas nuevas de hoy:
+  labor           el trabajo exacto: Poda, Enfunde, Ordeño...
+  presentacion    "en baba", "seco", "de rechazo"
+  problema        plaga o enfermedad: monilia, sigatoka, mastitis
+  lote            "lote 2", "potrero 1"
+  personas        cuánta gente trabajó
+
+TABLA usuario
+  chat_id, finca_codigo, paso
+  cedula          nueva: ecuatoriana válida, una por persona, sin
+                  repetir. NUNCA llega a la página.
+  Una persona puede tener varias fincas (finca.chat_id).
+  finca_codigo es la que está usando ahora en el bot.
+
+TABLA acceso (nueva: enlaces y sesiones)
+  id (huella del código, no el código), chat_id, tipo, vence
+
+TABLA entrada (mensajes en espera)
+  id, chat_id, fecha, texto, voz_id, mensaje_id, intentos, avisado
+
+
+4. LOS TRABAJOS QUE AHORA ENTIENDE EL BOT (campo labor)
+-------------------------------------------------------
+CACAO
+  Siembra, Injerto, Poda, Deshierba, Abonado, Fumigación, Riego,
+  Drenaje, Retiro de mazorcas enfermas, Cosecha, Fermentación, Secado
+  Problemas comunes: monilia, escoba de bruja, mazorca negra.
+
+PLÁTANO Y BANANO
+  Siembra, Deshije, Deshoje, Deschante, Enfunde, Apuntalado, Desflore,
+  Deshierba, Abonado, Fumigación, Riego, Drenaje, Cosecha, Empaque
+  Problemas comunes: sigatoka negra, moko, picudo negro.
+
+GANADO
+  Ordeño, Vacunación, Desparasitación, Baño contra garrapatas,
+  Curación, Vitaminas, Inseminación, Monta, Chequeo de preñez, Parto,
+  Destete, Pesaje, Alimentación, Cambio de potrero, Muerte
+
+TODA LA FINCA
+  Limpieza, Arreglo de cercas, Mantenimiento, Transporte,
+  Análisis de suelo
+
+De dónde sale: parte de los trabajos y los problemas de cacao y banano
+aparecen en las guías del PNUD para productores de Ecuador. El resto, y
+toda la lista de ganado, es conocimiento general del campo: conviene
+que un productor la revise.
+
+
+5. QUÉ MANDA AHORA LA API A LA PÁGINA
+-------------------------------------
+GET /api/panel?finca=CODIGO
+  Sin código: la finca que la persona usa en el bot.
+  Responde 401 si no hay sesión y 404 si la finca no es suya.
+  La página ya muestra un mensaje en los dos casos.
+
+GET /api/fincas     lista de: codigo, nombre (para los botones de arriba)
+POST /api/entrar    lo usa entrar.html
+POST /api/salir     lo usa el botón Salir
+No borres de index.html: <nav id="fincas">, la función cargarFincas ni
+la parte que revisa res.status === 401.
+
+Todo llega ya calculado. No hagas cuentas en la página.
+
+IGUAL QUE ANTES
+  finca, total, balances, quimicos, proximas, ultimas
+
+  finca.ejemplo  nuevo: verdadero solo en San José
+
+NUEVO
+  cosechas    lista de: que, cuanto
+              Ejemplo: "Cacao", "2 quintales"
+              (Este cuadro YA está puesto en la página.)
+
+  trabajos    lista de: destino, labor, veces, ultimaVez
+              Ejemplo: "Plátano", "Enfunde", 1, "2026-12-12"
+              Son los del mes actual.
+
+  problemas   lista de: destino, problema, veces, ultimaVez
+              Ejemplo: "Cacao", "monilia", 1, "2026-12-14"
+
+  ambiente    aplicacionesQuimicas, aplicacionesOrganicas,
+              quimicosPorHectarea
+              Ejemplo: 2, 0, 9.58
+              quimicosPorHectarea llega vacío (null) si la finca no
+              tiene hectáreas.
+
+  En cada anotación de "ultimas" y "proximas" también llega:
+              cuanto, producto, momento, labor, presentacion,
+              problema, lote, personas
+              Cualquiera puede llegar vacío (null).
+
+
+6. TUS CAMBIOS DE LAS 14:09 YA ESTÁN UNIDOS
+-------------------------------------------
+[x] Cuidado de la tierra, trabajos del mes, plagas y enfermedades
+[x] Trabajo exacto, lote, personas, problema y presentación
+[x] Letra de 18, "Produce 2 de 3" y modo sin internet (sw.js)
+
+Lo que ajusté al unir:
+- Cosechas estaba en las dos versiones: quedó un solo cuadro, "Cosecha
+  del mes", porque la API solo manda las del mes actual.
+- Los datos guardados en el teléfono se borran al tocar Salir, al entrar
+  otra persona y a los 7 días. Sin eso, quedaban a la vista.
+- En "Últimas anotaciones" también salen el producto y la cantidad.
+
+FALTA SOLO SI SOBRA TIEMPO
+[ ] Guardar las letras en el proyecto. Hoy vienen de Google.
+
+NO HACER HOY
+- PIN o contraseña (queda para después), editar o borrar desde la
+  página, filtros.
+
+
+7. REGLAS PARA NO ROMPER NADA
+-----------------------------
+- Mete los textos con textContent (tu función "el"), nunca con
+  innerHTML. Esos textos los escribe la gente desde el bot.
+- Revisa siempre si un dato llega vacío antes de mostrarlo.
+- Verde y rojo siempre con la palabra escrita: Gana o Pierde.
+- No muestres nunca la cédula, el chat ni el teléfono del agricultor.
+- No subas a GitHub: secretos.properties ni la carpeta data.
+
+
+8. CÓMO PROBARLO
+----------------
+1. Pídele a A la versión unida del proyecto.
+2. Para trabajar solo en la página no necesitas claves: deja que el
+   bot quede apagado.
+   OJO: no uses el token del bot de A. Si dos computadoras lo usan a la
+   vez, el bot falla.
+3. Ejecuta iniciar.cmd
+   Si no tienes Android Studio, define JAVA_HOME con un Java 21 o más
+   nuevo.
+4. Abre: http://localhost:8090/?finca=sanjose-7k2m
+5. Debe decir: Gana $148, Cacao 2 quintales, Leche 20 litros.
+
+La prueba final la hacemos juntos en la computadora de A:
+mandar "Enfundé el plátano del lote 2 con 3 personas" al bot, tocar
+SÍ, GUÁRDALO y ver que aparece en la página en unos 3 segundos.
+
+
+9. FUENTES
+----------
+Guía para productores de cacao (PNUD Ecuador):
+https://www.undp.org/sites/g/files/zskgke326/files/2023-12/guiia_de_cacao.pdf
+
+Guía para productores de musáceas, banano y plátano (PNUD Ecuador):
+https://global-prod.acquia.undp.org/sites/g/files/zskgke326/files/2023-12/guiea_de_musaeceas_banano_y_plaetano.pdf

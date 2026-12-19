@@ -72,7 +72,13 @@ public class Registro {
   @Column(nullable = false)
   private String estado = PENDIENTE;
 
+  /** Si es una corrección sin confirmar, la anotación que va a reemplazar. */
+  private Long reemplazaA;
+
   public Long getId() { return id; }
+
+  public Long getReemplazaA() { return reemplazaA; }
+  public void setReemplazaA(Long reemplazaA) { this.reemplazaA = reemplazaA; }
 
   public String getFincaId() { return fincaId; }
   public void setFincaId(String fincaId) { this.fincaId = fincaId; }

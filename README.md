@@ -75,7 +75,7 @@ src/test/java/com/hackaton/finca/   Pruebas
 
 - Comprobar que la cédula sea de quien la escribe: solo revisa que el número sea válido.
 - Cifrar la cédula en la base, y PIN o contraseña.
-- Editar o borrar anotaciones desde el panel.
+- Editar o borrar anotaciones desde el panel: por ahora se hace en el bot, con `/anotaciones`.
 
 ## Equipo
 

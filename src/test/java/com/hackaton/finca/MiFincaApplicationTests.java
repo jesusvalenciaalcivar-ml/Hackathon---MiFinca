@@ -642,6 +642,69 @@ class MiFincaApplicationTests {
   }
 
   @Test
+  void corrigeUnaAnotacionGuardada() throws Exception {
+    ia("Cacao", "VENTA", "OTRO", 50);
+    escribir("vendí cacao en 50");
+    tocar(boton(esperar("sendMessage"), 0), chat);
+    JsonNode listo = esperar("editMessageText");
+    assertThat(listo.toString()).contains("Corregir", "Borrar");
+    long id = repo.findAll().getFirst().getId();
+
+    tocar("edi:" + id, 999); // Otra persona no puede.
+    assertThat(texto(esperar("sendMessage"))).contains("ya cambió o se borró");
+    tocar("edi:" + id, chat);
+    assertThat(texto(esperar("sendMessage"))).contains("¿Qué está mal?", "Vendiste cacao por $50");
+    ia("Cacao", "VENTA", "OTRO", 60);
+    respondePregunta = true;
+    escribir("fueron 60");
+    JsonNode cambio = esperar("sendMessage");
+    assertThat(peticionIa).contains("está corrigiendo esta anotación");
+    assertThat(texto(cambio)).contains("Quedaría así", "$60");
+    assertThat(balance()).contains("vas ganando $50"); // Hasta confirmar, vale la original.
+    tocar(boton(cambio, 0), chat);
+    assertThat(texto(esperar("editMessageText"))).contains("ya lo corregí");
+    assertThat(balance()).contains("En total: vas ganando $60");
+    assertThat(repo.count()).isEqualTo(1);
+
+    tocar("edi:" + repo.findAll().getFirst().getId(), chat);
+    esperar("sendMessage");
+    colaVacia();
+    escribir("nada");
+    assertThat(texto(esperar("sendMessage"))).contains("No cambié nada");
+  }
+
+  @Test
+  void borraUnaAnotacionSoloSiConfirma() throws Exception {
+    guardado("Lola", "VENTA", "43", null); // De ejemplo: no es suya.
+    ia("Cacao", "VENTA", "OTRO", 50);
+    escribir("vendí cacao en 50");
+    tocar(boton(esperar("sendMessage"), 0), chat);
+    esperar("editMessageText");
+
+    escribir("quiero borrar una anotación");
+    JsonNode lista = esperar("sendMessage");
+    assertThat(lista.toString()).contains("Vendiste cacao por $50").doesNotContain("$43");
+    tocar(boton(lista, 0), chat);
+    JsonNode detalle = esperar("editMessageText");
+    String id = boton(detalle, 0).substring(4);
+    tocar("bor:" + id, chat);
+    assertThat(texto(esperar("editMessageText"))).contains("¿Seguro que la borro?");
+    assertThat(repo.count()).isEqualTo(2);
+    tocar("bsi:" + id, chat);
+    assertThat(texto(esperar("editMessageText"))).contains("Borrada");
+    assertThat(repo.count()).isEqualTo(1);
+    tocar("bsi:" + id, chat); // Tocar dos veces no rompe nada.
+    assertThat(texto(esperar("sendMessage"))).contains("ya cambió o se borró");
+
+    for (String si : List.of("borra lo último", "quiero editar mis anotaciones", "corregir la última venta", "quiero borrar algo")) {
+      assertThat(BotServicio.pideEditar(si)).as(si).isTrue();
+    }
+    for (String no : List.of("vendí cacao", "quiero corregir mis datos", "cambié la cerca", "quiero ver mis anotaciones")) {
+      assertThat(BotServicio.pideEditar(no)).as(no).isFalse();
+    }
+  }
+
+  @Test
   void validaCedulasEcuatorianas() {
     String buena = cedula();
     assertThat(Cedula.valida(buena)).isTrue();

@@ -57,7 +57,23 @@ public class GroqCliente {
 
   /** Si hay un borrador incompleto, el mensaje puede ser la respuesta a la pregunta que se hizo. */
   public Resultado extraer(String mensaje, LocalDate hoy, Vocabulario vocabulario, Anotacion borrador, String pregunta) {
-    String sistema = instrucciones(hoy, vocabulario) + (borrador == null ? "" : contexto(borrador, pregunta));
+    return pedir(instrucciones(hoy, vocabulario) + (borrador == null ? "" : contexto(borrador, pregunta)),
+        mensaje, vocabulario);
+  }
+
+  /** Aplica a una anotación ya guardada solo lo que el agricultor dice que está mal. */
+  public Resultado corregir(String mensaje, LocalDate hoy, Vocabulario vocabulario, Anotacion guardada) {
+    return pedir(instrucciones(hoy, vocabulario) + """
+        Contexto: el agricultor está corrigiendo esta anotación que ya guardó: %s
+        - Si el mensaje dice qué cambiar, aunque sea con una sola palabra o número, respondePregunta es true y
+          anotaciones tiene un solo elemento: la anotación guardada con ese cambio. Copia igual todo lo demás,
+          también la fecha, salvo la nota, que debe quedar de acuerdo con el cambio.
+        - Un número solo es el monto si la anotación tiene monto; si no, es la cantidad.
+        - Si cuenta un hecho nuevo y distinto, respondePregunta es false.
+        """.formatted(json.writeValueAsString(guardada)), mensaje, vocabulario);
+  }
+
+  private Resultado pedir(String sistema, String mensaje, Vocabulario vocabulario) {
     byte[] respuesta = http.post().uri("/chat/completions")
         .contentType(MediaType.APPLICATION_JSON)
         .body(Map.of(

@@ -57,6 +57,7 @@ public class BotServicio {
       /balance cómo va tu plata
       /cosecha cuánto has producido
       /trabajos qué trabajos has hecho
+      /anotaciones corregir o borrar algo
       /panel ver todo tu cuaderno
       /finca los datos de tu finca
       /fincas cambiar de finca o agregar otra
@@ -68,6 +69,8 @@ public class BotServicio {
   private final EntradaRepository entradas;
   /** Anotaciones a las que les falta un dato, por chat. */
   private final Map<Long, Deque<GroqCliente.Anotacion>> borradores = new ConcurrentHashMap<>();
+  /** Qué anotación guardada está corrigiendo cada chat. */
+  private final Map<Long, Long> editando = new java.util.concurrent.ConcurrentHashMap<>();
   private final BalanceServicio balances;
   private final FincaServicio fincas;
   private final AccesoServicio accesos;
@@ -105,6 +108,8 @@ public class BotServicio {
     if (texto.startsWith("/")) {
       String[] partes = texto.toLowerCase(Locale.ROOT).split("\\s+");
       comando(chat, partes[0].split("@")[0], partes.length > 1 ? partes[1] : "");
+    } else if (pideEditar(texto)) {
+      comando(chat, "/anotaciones", "");
     } else if (pidePanel(texto)) {
       comando(chat, "/panel", "");
     } else if (!texto.isEmpty()) {
@@ -157,6 +162,7 @@ public class BotServicio {
       case "/balance" -> telegram.enviar(chat, textoBalance(finca));
       case "/cosecha" -> telegram.enviar(chat, textoCosecha(finca));
       case "/trabajos" -> telegram.enviar(chat, textoTrabajos(finca));
+      case "/anotaciones", "/editar", "/borrar" -> mostrarAnotaciones(chat, finca);
       case "/panel" -> telegram.enviar(chat, textoPanel(chat, finca));
       case "/demo" -> telegram.enviar(chat, textoRecordatorio(finca.getCodigo()));
       default -> telegram.enviar(chat, AYUDA);
@@ -203,6 +209,10 @@ public class BotServicio {
       encabezado = "🎤 Te escuché: \"" + texto + "\"\n\n";
     }
 
+    if (pideEditar(texto)) {
+      comando(chat, "/anotaciones", "");
+      return;
+    }
     if (pidePanel(texto)) {
       comando(chat, "/panel", "");
       return;
@@ -216,6 +226,9 @@ public class BotServicio {
       if (traeCedula && !fincas.esperaCedula(chat)) {
         borrarMensaje(chat, entrada.getMensajeId());
       }
+      return;
+    }
+    if (corregirAnotacion(chat, texto, encabezado, entrada.getFecha(), finca, vocabulario, creados)) {
       return;
     }
     if (fincas.corregirPorTexto(chat, texto) || fincas.respondeOtra(chat, texto)) {
@@ -345,6 +358,113 @@ public class BotServicio {
   }
 
   /** Lo único que falta para poder anotar, o null si está completa. */
+  // --- Corregir o borrar lo ya guardado ---
+
+  /** Una anotación confirmada, solo si la hizo este chat. */
+  private Registro guardada(long chat, long id) {
+    return repo.findById(id).filter(r -> Long.valueOf(chat).equals(r.getChatId()))
+        .filter(r -> Registro.CONFIRMADO.equals(r.getEstado())).orElse(null);
+  }
+
+  private static List<List<Map<String, String>>> opciones(Registro r) {
+    return List.of(List.of(Map.of("text", "✏️ Corregir", "callback_data", "edi:" + r.getId()),
+        Map.of("text", "🗑️ Borrar", "callback_data", "bor:" + r.getId())));
+  }
+
+  private void mostrarAnotaciones(long chat, Finca finca) {
+    editando.remove(chat);
+    List<Registro> ultimas = repo.findTop8ByFincaIdAndChatIdAndEstadoOrderByFechaDescIdDesc(
+        finca.getCodigo(), chat, Registro.CONFIRMADO);
+    if (ultimas.isEmpty()) {
+      telegram.enviar(chat, "Todavía no has guardado anotaciones en " + finca.nombreCompleto() + ".");
+      return;
+    }
+    telegram.enviarConBotones(chat, Frases.negrita("¿Cuál quieres corregir o borrar?") + "\nEstas son las últimas de "
+        + finca.nombreCompleto() + ":", ultimas.stream()
+        .map(r -> List.of(Map.of("text", Frases.corto(r), "callback_data", "ver:" + r.getId()))).toList());
+  }
+
+  private void botonDeGuardada(long chat, long mensajeId, String accion, Registro r) {
+    if (r == null) {
+      telegram.enviar(chat, "Esa anotación ya cambió o se borró. Mira cómo quedó en /anotaciones.");
+      return;
+    }
+    String detalle = Frases.describir(r, LocalDate.now());
+    switch (accion) {
+      case "ver" -> telegram.editarConBotones(chat, mensajeId, detalle, opciones(r));
+      case "bor" -> telegram.editarConBotones(chat, mensajeId, detalle + "\n\n"
+          + Frases.negrita("¿Seguro que la borro? No se puede recuperar."), List.of(
+              List.of(Map.of("text", "🗑️ SÍ, BÓRRALA", "callback_data", "bsi:" + r.getId())),
+              List.of(Map.of("text", "👍 NO, DÉJALA", "callback_data", "ver:" + r.getId()))));
+      case "bsi" -> {
+        repo.delete(r);
+        editando.remove(chat, r.getId());
+        telegram.editar(chat, mensajeId, "🗑️ " + Frases.negrita("Borrada") + "\n\n" + detalle);
+      }
+      default -> {
+        Finca finca = fincas.fincaDe(chat).orElse(null);
+        if (finca == null || !finca.getCodigo().equals(r.getFincaId())) {
+          telegram.enviar(chat, "Esa anotación es de otra finca. Cámbiate a ella con /fincas y vuelve a intentarlo.");
+          return;
+        }
+        telegram.enviar(chat, "✏️ " + Frases.negrita("¿Qué está mal?") + "\n" + Frases.corto(r)
+            + "\n\nDime solo lo que cambia. Por ejemplo: \"fueron 60 dólares\" o \"fue ayer\".\n"
+            + "Si no quieres cambiar nada, dime \"nada\".");
+        borradores.remove(chat);
+        editando.put(chat, r.getId());
+      }
+    }
+  }
+
+  /** Devuelve false si no estaba corrigiendo nada o si habló de otra cosa: entonces es una anotación nueva. */
+  private boolean corregirAnotacion(long chat, String texto, String encabezado, LocalDate hoy, Finca finca,
+      GroqCliente.Vocabulario vocabulario, List<Registro> creados) {
+    Long id = editando.get(chat);
+    Registro original = id == null ? null : guardada(chat, id);
+    if (original == null || !original.getFincaId().equals(finca.getCodigo())) {
+      editando.remove(chat);
+      return false;
+    }
+    if (FincaServicio.simple(texto).matches("(no|nada|ninguno|cancelar|dejalo( asi)?|asi esta bien)[.]?")) {
+      editando.remove(chat);
+      telegram.enviar(chat, "👌 No cambié nada. La anotación sigue como estaba.");
+      return true;
+    }
+    GroqCliente.Resultado resultado = groq.corregir(texto, hoy, vocabulario, comoAnotacion(original));
+    if (!resultado.respondePregunta() || resultado.anotaciones().isEmpty()) {
+      editando.remove(chat);
+      telegram.enviar(chat, "No cambié la anotación anterior.");
+      return false;
+    }
+    GroqCliente.Anotacion a = conDestinoConocido(resultado.anotaciones().getFirst(), vocabulario);
+    String falta = pregunta(a, finca);
+    if (falta != null) {
+      telegram.enviar(chat, encabezado + "No entendí bien el cambio. " + falta);
+      return true;
+    }
+    Registro nuevo = crear(a, chat, hoy, finca.getCodigo());
+    nuevo.setReemplazaA(original.getId());
+    creados.add(repo.save(nuevo));
+    telegram.enviarConfirmacion(chat, encabezado + "✏️ Quedaría así:\n\n" + Frases.describir(nuevo, LocalDate.now())
+        + Frases.alerta(nuevo) + "\n\n¿Está bien así?", nuevo.getId());
+    editando.remove(chat);
+    return true;
+  }
+
+  private static GroqCliente.Anotacion comoAnotacion(Registro r) {
+    return new GroqCliente.Anotacion(r.getDestino(), r.getEvento(), r.getCategoria(), r.getMonto(), r.getCantidad(),
+        r.getUnidad(), r.getProducto(), r.getNota(), r.getFecha().toString(), r.getMomento(),
+        r.getProximaFecha() == null ? null : r.getProximaFecha().toString(), r.getLabor(), r.getPresentacion(),
+        r.getProblema(), r.getLote(), r.getPersonas() == null ? null : BigDecimal.valueOf(r.getPersonas()));
+  }
+
+  static boolean pideEditar(String texto) {
+    String t = FincaServicio.simple(texto);
+    return t.length() <= 80 && !t.matches(".*\\d.*")
+        && t.matches(".*\\b(borr\\w+|elimin\\w+|edit\\w+|corregir|corrige\\w*|corrij\\w*|cambiar)\\b.*")
+        && t.matches(".*\\b(anotacion(es)?|lo que anote|algo|(lo )?ultim[oa]|ventas?|gastos?|cosechas?)\\b.*");
+  }
+
   private static String pregunta(GroqCliente.Anotacion a, Finca finca) {
     if (a.evento() == null) {
       return "¿Eso lo vendiste, lo gastaste o lo cosechaste?";
@@ -405,6 +525,7 @@ public class BotServicio {
     String[] partes = boton.path("data").asString("").split(":");
     if (chat != 0 && partes.length == 2 && List.of("permiso", "otra", "finca", "corregir").contains(partes[0])) {
       borradores.remove(chat); // Lo que quedó a medias era de la otra finca.
+      editando.remove(chat);
       switch (partes[0] + ":" + partes[1]) {
         case "permiso:si" -> fincas.responderConsentimiento(chat, true);
         case "permiso:no" -> fincas.responderConsentimiento(chat, false);
@@ -427,18 +548,34 @@ public class BotServicio {
     if (chat == 0 || partes.length != 2 || !partes[1].matches("\\d{1,18}")) {
       return;
     }
+    if (List.of("ver", "edi", "bor", "bsi").contains(partes[0])) {
+      botonDeGuardada(chat, mensajeId, partes[0], guardada(chat, Long.valueOf(partes[1])));
+      return;
+    }
     Registro r = repo.findById(Long.valueOf(partes[1])).orElse(null);
     // Solo el chat que creó la anotación puede confirmarla, y una sola vez.
     if (r == null || !Long.valueOf(chat).equals(r.getChatId()) || !Registro.PENDIENTE.equals(r.getEstado())) {
       return;
     }
     if (partes[0].equals("ok")) {
+      Long anterior = r.getReemplazaA();
+      if (anterior != null && guardada(chat, anterior) == null) {
+        repo.delete(r); // Ya la borró o la corrigió en otro mensaje: guardar esta la duplicaría.
+        telegram.editar(chat, mensajeId, "Esa anotación ya cambió o se borró. Mira cómo quedó en /anotaciones.");
+        return;
+      }
       r.setEstado(Registro.CONFIRMADO);
+      r.setReemplazaA(null);
       repo.save(r);
-      telegram.editar(chat, mensajeId, "✅ " + Frases.negrita("Listo, ya lo anoté") + "\n\n" + Frases.describir(r, LocalDate.now()));
+      if (anterior != null) {
+        repo.deleteById(anterior);
+      }
+      telegram.editarConBotones(chat, mensajeId, "✅ " + Frases.negrita(anterior == null ? "Listo, ya lo anoté" : "Listo, ya lo corregí")
+          + "\n\n" + Frases.describir(r, LocalDate.now()), opciones(r));
     } else if (partes[0].equals("no")) {
       repo.delete(r);
-      telegram.editar(chat, mensajeId, "👌 No lo anoté. Cuéntamelo otra vez como fue.");
+      telegram.editar(chat, mensajeId, r.getReemplazaA() == null ? "👌 No lo anoté. Cuéntamelo otra vez como fue."
+          : "👌 No cambié nada. La anotación sigue como estaba.");
     }
   }
 

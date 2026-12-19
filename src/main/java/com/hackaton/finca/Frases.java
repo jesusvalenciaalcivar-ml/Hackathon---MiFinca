@@ -135,6 +135,11 @@ final class Frases {
     return t.isEmpty() ? t : t.substring(0, 1).toUpperCase(Locale.ROOT) + t.substring(1);
   }
 
+  /** Una línea para un botón: "17 de diciembre: Vendiste cacao por $50". */
+  static String corto(Registro r) {
+    return r.getFecha().format(DIA_MES) + ": " + titulo(r);
+  }
+
   private static String titulo(Registro r) {
     String lugar = lugar(r.getDestino());
     boolean todoElGanado = r.getDestino().equals("Ganado");

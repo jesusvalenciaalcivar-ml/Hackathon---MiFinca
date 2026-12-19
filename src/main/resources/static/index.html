@@ -44,6 +44,9 @@
   .chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px 3px 3px; border: 1px solid var(--linea); border-radius: 999px; background: var(--hoja); font-weight: 700; }
   .chip .icono { width: 30px; height: 30px; }
   .chip .icono svg { width: 20px; height: 20px; }
+  #fincas a, #fincas button { padding: 10px 18px; border: 2px solid var(--verde); border-radius: 999px; background: var(--hoja); color: var(--verde); font-family: inherit; font-size: 18px; font-weight: 700; text-decoration: none; cursor: pointer; }
+  #fincas a[aria-current] { background: var(--verde); color: #fff; }
+  #fincas button { border-color: var(--suave); color: var(--suave); }
   .hoy { margin: 10px 0 0; color: var(--suave); }
   .hoy::first-letter { text-transform: uppercase; }
   .nota { margin: 12px 0 0; padding-top: 10px; border-top: 3px double var(--tinta); font-size: 18px; color: var(--suave); }
@@ -119,7 +122,8 @@
   <p class="ficha" id="ficha"></p>
   <div class="produce" id="produce"></div>
   <p class="hoy" id="hoy"></p>
-  <p class="nota"><span id="ejemplo">Son datos de ejemplo · </span>según lo anotado · <span class="num" id="hora">conectando…</span></p>
+  <nav id="fincas" class="produce" aria-label="Tus fincas"></nav>
+  <p class="nota"><span id="ejemplo" hidden>Son datos de ejemplo · </span>según lo anotado · <span class="num" id="hora">conectando…</span></p>
 </header>
 <main>
   <div class="rejilla">
@@ -141,14 +145,14 @@
       <ul id="balances"></ul>
     </section>
     <section class="hoja">
+      <h2>Cosecha del mes</h2>
+      <p class="ayuda">Todo lo que ha producido la finca este mes.</p>
+      <ul id="cosechas"></ul>
+    </section>
+    <section class="hoja">
       <h2>Gasto en químicos</h2>
       <p class="ayuda">Ver dónde se gasta más ayuda a decidir dónde usar menos.</p>
       <ul id="quimicos"></ul>
-    </section>
-    <section class="hoja">
-      <h2>Cosechas</h2>
-      <p class="ayuda">Lo que salió de la finca, según lo anotado.</p>
-      <ul id="cosechas"></ul>
     </section>
     <section class="hoja">
       <h2>Trabajos del mes</h2>
@@ -238,7 +242,10 @@ const horaTexto = f => f.toDateString() === new Date().toDateString() ? f.toLoca
 // Se guarda por código de finca. Si el navegador no deja guardar (modo privado), el panel sigue funcionando.
 const CLAVE = 'mi-finca:' + finca;
 const guardar = d => { try { localStorage.setItem(CLAVE, JSON.stringify({ d, hora: Date.now() })); } catch (e) {} };
-const guardado = () => { try { return JSON.parse(localStorage.getItem(CLAVE)); } catch (e) { return null; } };
+const SIETE_DIAS = 7 * 86400000; // Lo mismo que dura la sesión.
+const guardado = () => { try { const g = JSON.parse(localStorage.getItem(CLAVE)); return g && Date.now() - g.hora < SIETE_DIAS ? g : null; } catch (e) { return null; } };
+// Borra los datos de todas las fincas guardados en este teléfono.
+const olvidar = () => { try { Object.keys(localStorage).filter(k => k.startsWith('mi-finca:')).forEach(k => localStorage.removeItem(k)); } catch (e) {} };
 
 // Crea un elemento con texto. Usa textContent, nunca innerHTML: así un texto que llegue del bot no puede meter código en la página.
 function el(tag, cls, texto) {
@@ -344,7 +351,7 @@ function pintar(d, hora) {
   pintarAmbiente(d.ambiente);
 
   // Lo que llega en cosechas ya viene escrito: "Cacao" y "2 quintales".
-  lista('cosechas', d.cosechas || [], 'Todavía no hay cosechas anotadas', c => filaSimple(c.que || '', c.cuanto || '', c.que));
+  lista('cosechas', d.cosechas || [], 'Todavía no hay cosechas este mes', c => filaSimple(c.que || '', c.cuanto || '', c.que));
   pintarTrabajos(d.trabajos || []);
   // Solo el nombre de la plaga o enfermedad, dónde y cuántas veces. Nunca recetas.
   lista('problemas', d.problemas || [], 'Ninguna anotada', p => {
@@ -369,7 +376,7 @@ function pintar(d, hora) {
     const li = el('li'), texto = el('div'), venta = r.evento === 'VENTA';
     const que = r.labor || NOMBRES[r.evento] || r.evento;
     texto.append(el('div', 'titulo', r.nota || que), el('div', 'sub',
-      [r.destino, r.nota && que, r.lote, r.personas && personas(r.personas), r.problema, r.presentacion].filter(Boolean).join(' · ')));
+      [r.destino, r.nota && que, r.producto, r.cuanto, r.lote, r.personas && personas(r.personas), r.problema, r.presentacion].filter(Boolean).join(' · ')));
     li.append(el('span', 'dia', diaMes(r.fecha)), texto,
       el('span', 'monto ' + (r.monto ? (venta ? 'gana' : 'pierde') : ''), r.monto ? (venta ? '+' : '−') + plata(r.monto) : ''));
     return li;
@@ -383,6 +390,14 @@ function pintar(d, hora) {
 async function cargar() {
   try {
     const res = await fetch('/api/panel?finca=' + encodeURIComponent(finca), { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+    if (res.status === 401) {
+      olvidar();
+      $('nombre').textContent = 'Pide tu enlace al bot';
+      $('hora').textContent = 'sin datos';
+      $('fincas').replaceChildren();
+      document.querySelector('main').replaceChildren(el('div', 'hoja error', 'Para cuidar tus datos, esta página solo se abre con el enlace que te da el bot. Escríbele "panel" en Telegram.'));
+      return;
+    }
     if (res.status === 404) {
       $('nombre').textContent = 'Enlace no válido';
       $('hora').textContent = 'sin datos';
@@ -407,6 +422,22 @@ $('hoy').textContent = new Date().toLocaleDateString('es-EC', { weekday: 'long',
 cargar();
 // Guarda la página en el teléfono para que abra sin internet (ver sw.js).
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+
+// Con la sesión abierta: un botón por finca (si tiene más de una) y otro para salir.
+async function cargarFincas() {
+  const fincas = await fetch('/api/fincas', { cache: 'no-store' }).then(r => r.ok ? r.json() : []);
+  if (!fincas.length) return;
+  const botones = fincas.length < 2 ? [] : fincas.map(f => {
+    const a = el('a', null, f.nombre);
+    a.href = '/?finca=' + encodeURIComponent(f.codigo);
+    if (f.codigo === finca) a.setAttribute('aria-current', 'page');
+    return a;
+  });
+  const salir = el('button', null, 'Salir');
+  salir.onclick = () => fetch('/api/salir', { method: 'POST' }).then(() => { olvidar(); location.replace('/'); });
+  $('fincas').replaceChildren(...botones, salir);
+}
+cargarFincas().catch(() => {}); // Sin la lista, el panel sigue funcionando.
 </script>
 </body>
 </html>

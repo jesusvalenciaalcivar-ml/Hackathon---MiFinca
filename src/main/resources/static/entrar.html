@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Mi Finca al Día</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; box-sizing: border-box;
+    font: 22px/1.5 system-ui, sans-serif; text-align: center; color: #2d2a24; background: #f6f1e6; }
+  h1 { font-size: 30px; color: #2e7d4f; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Mi Finca al Día</h1>
+  <p id="texto" role="status">Abriendo tu cuaderno…</p>
+</main>
+<script>
+// El código va después de # para que no llegue a registros ni a vistas previas; solo se envía aquí.
+const texto = document.getElementById('texto');
+const codigo = location.hash.slice(1);
+history.replaceState(null, '', '/entrar.html');
+fetch('/api/entrar', {
+  method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ codigo })
+}).then(r => {
+  if (r.ok) {
+    // Si antes entró otra persona en este teléfono, no deben quedar sus datos guardados (ver index.html).
+    try { Object.keys(localStorage).filter(k => k.startsWith('mi-finca:')).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+    location.replace('/');
+  }
+  else texto.textContent = 'Este enlace ya se usó o venció. Escríbele "panel" al bot y te da uno nuevo.';
+}).catch(() => {
+  texto.textContent = 'No hay conexión. Revisa el internet y vuelve a tocar el enlace del bot.';
+});
+</script>
+</body>
+</html>

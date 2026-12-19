@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QR del panel</title>
+<!--
+  Página para imprimir el QR del panel.
+  Se abre desde la dirección pública del túnel: https://<túnel>/qr.html?finca=CODIGO
+  El QR lleva a https://<túnel>/?finca=CODIGO. Si el túnel cambia de dirección, hay que imprimir otro.
+-->
+<!-- Librería que dibuja el QR (necesita internet la primera vez). -->
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<style>
+  body { font: 20px/1.4 system-ui, sans-serif; text-align: center; padding: 16px; }
+  img { width: min(85vw, 420px); height: auto; image-rendering: pixelated; }
+  p { overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<h1>Mi Finca al Día</h1>
+<div id="qr"></div>
+<p id="url"></p>
+<script>
+// Enlace del panel: la di  rección desde donde se abrió esta página más el código de la finca.
+const url = location.origin + '/?finca=' + encodeURIComponent(new URLSearchParams(location.search).get('finca') || '');
+// Tamaño automático (0) y corrección de errores media (M): se lee aunque la hoja esté un poco manchada.
+const qr = qrcode(0, 'M');
+qr.addData(url);
+qr.make();
+// Imagen del QR (10 px por cuadrito, 16 px de borde blanco) y debajo el enlace escrito.
+document.getElementById('qr').innerHTML = qr.createImgTag(10, 16, 'Código QR del panel');
+document.getElementById('url').textContent = url;
+</script>
+</body>
+</html>

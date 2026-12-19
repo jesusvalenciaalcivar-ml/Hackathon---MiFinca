@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f6f1e6">
+<title>Mi Finca al Día</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bitter:wght@600;800&display=swap">
+<style>
+  /* Panel de Mi Finca al Día. Estilo de cuaderno de papel, pensado primero para el teléfono. */
+
+  /* Colores: verde = gana, rojo = pierde, ocre = químicos. Siempre van con la palabra escrita, no solo el color. */
+  :root {
+    --papel: #f6f1e6;
+    --hoja: #fffdf8;
+    --tinta: #2d2a24;
+    --suave: #6b6457;
+    --linea: #e6dfcf;
+    --pista: #efe9dc;
+    --verde: #2e7d4f;
+    --rojo: #b23a2e;
+    --ocre: #b07416;
+    --ocre-texto: #8a5a12;
+    --margen: #e7a9a0;
+    --titulos: "Bitter", Georgia, "Times New Roman", serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  /* Letra grande y muy legible (Atkinson Hyperlegible). Nada se sale de lado en el teléfono. */
+  body { margin: 0; font: 18px/1.5 "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--tinta); background: var(--papel); overflow-x: hidden; }
+  .num, .valor, .monto { font-variant-numeric: tabular-nums; }
+
+  /* Franja roja fija arriba cuando no hay conexión. */
+  #aviso { position: sticky; top: 0; z-index: 10; padding: 10px 16px; text-align: center; font-weight: 700; color: #fff; background: var(--rojo); }
+
+  /* Cabecera: nombre de la finca, ficha (dueño, hectáreas, lo que produce) y fecha de hoy. */
+  header { max-width: 1080px; margin: 0 auto; padding: 22px 18px 6px; }
+  .marca { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--verde); }
+  h1 { margin: 2px 0 0; font: 800 34px/1.1 var(--titulos); }
+  .ficha { margin: 6px 0 0; font-weight: 700; }
+  .produce { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; font-size: 15px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px 3px 3px; border: 1px solid var(--linea); border-radius: 999px; background: var(--hoja); font-weight: 700; }
+  .chip .icono { width: 30px; height: 30px; }
+  .chip .icono svg { width: 20px; height: 20px; }
+  .hoy { margin: 10px 0 0; color: var(--suave); }
+  .hoy::first-letter { text-transform: uppercase; }
+  .nota { margin: 12px 0 0; padding-top: 10px; border-top: 3px double var(--tinta); font-size: 14px; color: var(--suave); }
+
+  /* Cada cuadro es una "hoja". En el teléfono van una debajo de otra; en pantalla ancha, en dos columnas (ver al final). */
+  main { max-width: 1080px; margin: 0 auto; padding: 12px 18px 36px; }
+  .rejilla { display: grid; gap: 16px; }
+  .hoja { min-width: 0; padding: 18px; background: var(--hoja); border: 1px solid var(--linea); border-radius: 6px; box-shadow: 0 1px 0 var(--linea); }
+  h2 { margin: 0; font: 600 21px/1.25 var(--titulos); }
+  .ayuda { margin: 4px 0 10px; font-size: 15px; color: var(--suave); }
+
+  /* Balance total, dibujado como un sello de tinta. */
+  .total { text-align: center; padding: 20px 18px; }
+  .sello { display: inline-block; margin: 12px 0 6px; padding: 4px 18px 8px; border: 3px solid currentColor; border-radius: 10px; transform: rotate(-2deg); font: 800 clamp(32px, 10.5vw, 60px)/1.1 var(--titulos); }
+  .total .ayuda { margin: 6px 0 0; }
+  .gana { color: var(--verde); }
+  .pierde { color: var(--rojo); }
+
+  /* Filas de los cuadros: dibujo redondo, nombre, monto y barra. */
+  ul { list-style: none; margin: 0; padding: 0; }
+  .fila, .evento { display: flex; align-items: center; gap: 14px; padding: 12px 0; }
+  .fila + .fila, .evento + .evento { border-top: 1px dashed var(--linea); }
+  .icono { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; color: var(--c); background: color-mix(in srgb, var(--c) 13%, var(--hoja)); }
+  .icono svg { width: 30px; height: 30px; }
+  .cuerpo { flex: 1; min-width: 0; }
+  .fila-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .nombre, .titulo { min-width: 0; overflow-wrap: anywhere; font-weight: 700; }
+  .valor, .monto { flex: none; font: 800 18px var(--titulos); }
+  .valor.quimico { color: var(--ocre-texto); }
+  .sub { font-size: 15px; color: var(--suave); }
+
+  /* Ganancia crece a la derecha del eje, pérdida a la izquierda. */
+  .barra { position: relative; height: 10px; margin-top: 8px; border-radius: 5px; background: var(--pista); }
+  .barra .relleno { position: absolute; top: 0; bottom: 0; border-radius: 5px; }
+  .barra .eje { position: absolute; left: 50%; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--suave); }
+  .relleno.gana { background: var(--verde); }
+  .relleno.pierde { background: var(--rojo); }
+  .relleno.quimico { background: var(--ocre); }
+
+  /* Hoja de calendario de "Próximas fechas": mes arriba en rojo, día abajo. */
+  .cal { flex: none; width: 54px; overflow: hidden; text-align: center; background: #fff; border: 1px solid var(--linea); border-radius: 6px; }
+  .cal span { display: block; padding: 2px 0; font-size: 12px; font-weight: 700; letter-spacing: .08em; color: #fff; background: var(--rojo); }
+  .cal b { display: block; padding: 2px 0 4px; font: 800 24px/1.1 var(--titulos); }
+
+  /* Página de cuaderno: fecha en el margen, línea roja, renglones. */
+  .cuaderno { background: linear-gradient(90deg, transparent 57px, var(--margen) 57px, var(--margen) 59px, transparent 59px); }
+  .cuaderno li { display: grid; grid-template-columns: 50px 1fr auto; gap: 0 16px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--linea); }
+  .cuaderno .dia { font-size: 13px; font-weight: 700; text-transform: uppercase; color: var(--suave); }
+  .cuaderno .vacio { display: block; padding-left: 66px; }
+  .vacio { padding: 8px 0; color: var(--suave); }
+  .error { padding: 32px 18px; text-align: center; }
+
+  /* Tableta y computadora (desde 760 px): dos columnas, el total ocupa todo el ancho. */
+  @media (min-width: 760px) {
+    header { padding: 32px 24px 6px; }
+    h1 { font-size: 42px; }
+    main { padding: 16px 24px 48px; }
+    .rejilla { grid-template-columns: 1fr 1fr; gap: 20px; }
+    .total { grid-column: 1 / -1; }
+  }
+</style>
+</head>
+<body>
+<!-- Las partes con id se llenan desde el script de abajo con los datos de /api/panel. -->
+<div id="aviso" role="status" hidden>Sin conexión, reintentando</div>
+<header>
+  <p class="marca">Mi Finca al Día</p>
+  <h1 id="nombre">Cargando…</h1>
+  <p class="ficha" id="ficha"></p>
+  <div class="produce" id="produce"></div>
+  <p class="hoy" id="hoy"></p>
+  <p class="nota">Son datos de ejemplo · según lo anotado · <span class="num" id="hora">conectando…</span></p>
+</header>
+<main>
+  <div class="rejilla">
+    <section class="hoja total">
+      <h2>Balance total</h2>
+      <div class="sello num" id="total">…</div>
+      <p class="ayuda">Lo que vendió menos lo que gastó, según lo anotado.</p>
+    </section>
+    <section class="hoja">
+      <h2>Qué me deja plata</h2>
+      <p class="ayuda">Ganancia o pérdida de lo que produce la finca.</p>
+      <ul id="balances"></ul>
+    </section>
+    <section class="hoja">
+      <h2>Gasto en químicos</h2>
+      <p class="ayuda">Ver dónde se gasta más ayuda a decidir dónde usar menos.</p>
+      <ul id="quimicos"></ul>
+    </section>
+    <section class="hoja">
+      <h2>Próximas fechas</h2>
+      <p class="ayuda">Qué toca, a quién y cuándo.</p>
+      <ul id="proximas"></ul>
+    </section>
+    <section class="hoja">
+      <h2>Últimas anotaciones</h2>
+      <p class="ayuda">Las 5 más recientes del cuaderno.</p>
+      <ul class="cuaderno" id="ultimas"></ul>
+    </section>
+  </div>
+</main>
+<script>
+// El código de la finca viene en el enlace: /?finca=CODIGO
+const finca = new URLSearchParams(location.search).get('finca') || '';
+// Atajo para buscar un elemento por su id.
+const $ = id => document.getElementById(id);
+// Cómo se escribe cada evento en pantalla.
+const NOMBRES = { VENTA: 'Venta', GASTO: 'Gasto', VACUNA: 'Vacuna', PARTO: 'Parto', TRATAMIENTO: 'Tratamiento' };
+// Productos de la ficha, en el orden en que se muestran.
+const PRODUCTOS = { CACAO: 'Cacao', PLATANO: 'Plátano', GANADO: 'Ganado' };
+
+// Dibujos fijos (no vienen de los datos), uno por cultivo o animal.
+const DIBUJOS = {
+  cacao: ['#7b4b2a', '<g transform="rotate(-30 12 12)"><ellipse cx="12" cy="12" rx="5.5" ry="9"/><path d="M12 3.2c-1.6 5-1.6 12.6 0 17.6M8.6 5.2c-1.2 4.4-1.2 9.2 0 13.6M15.4 5.2c1.2 4.4 1.2 9.2 0 13.6"/></g>'],
+  platano: ['#9a7300', '<path d="M4.5 12.5c1.5 5.5 9.5 8 14.5-1 .8-1.5 1-3.5.6-5"/><path d="M4.5 12.5c3 2.5 10 2.5 13.4-6.6"/><path d="M19.4 6 19 3.8"/>'],
+  ganado: ['#5d6b3a', '<path d="M7.5 8.5C5 8.5 3.5 7 3.5 5.5M16.5 8.5c2.5 0 4-1.5 4-3"/><path d="M7 9.5c0-2 2-3 5-3s5 1 5 3V15a5 5 0 0 1-10 0z"/><ellipse cx="12" cy="16" rx="3.2" ry="2.2"/><path d="M10.8 16h.01M13.2 16h.01M9.6 11h.01M14.4 11h.01"/>'],
+  general: ['#6b6457', '<path d="M4 11 12 5l8 6v8H4z"/><path d="M10 19v-5h4v5"/>']
+};
+// Elige el dibujo por el nombre del destino, sin importar tildes ni mayúsculas. Lo que no reconoce usa la casa (finca general).
+function dibujo(destino) {
+  const n = destino.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const [color, trazos] = n.includes('cacao') ? DIBUJOS.cacao : n.includes('platano') ? DIBUJOS.platano
+    : /ganado|vaca|toro|terner|lola/.test(n) ? DIBUJOS.ganado : DIBUJOS.general;
+  const icono = el('span', 'icono');
+  icono.style.setProperty('--c', color);
+  icono.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${trazos}</svg>`;
+  return icono;
+}
+
+// Dinero sin signo, ej. "$120": el signo lo da la palabra Gana o Pierde.
+const plata = n => '$' + Math.abs(n).toLocaleString('es-EC', { maximumFractionDigits: 2 });
+// Clase de color según el signo.
+const clase = n => n > 0 ? 'gana' : n < 0 ? 'pierde' : '';
+// Verde gana, rojo pierde, siempre con la palabra escrita.
+const resultado = n => (n > 0 ? 'Gana ' : n < 0 ? 'Pierde ' : '') + plata(n);
+// "2026-12-19" -> fecha local (sin el desfase de zona horaria que da new Date(texto)).
+const fecha = s => { const [a, m, d] = s.split('-'); return new Date(a, m - 1, d); };
+// Mes corto: "dic".
+const mes = f => f.toLocaleDateString('es-EC', { month: 'short' }).replace('.', '');
+// Cuánto falta: "hoy", "mañana" o "en N días".
+const cuando = s => {
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  const dias = Math.round((fecha(s) - hoy) / 86400000);
+  return dias === 0 ? 'hoy' : dias === 1 ? 'mañana' : `en ${dias} días`;
+};
+
+// Crea un elemento con texto. Usa textContent, nunca innerHTML: así un texto que llegue del bot no puede meter código en la página.
+function el(tag, cls, texto) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (texto != null) e.textContent = texto;
+  return e;
+}
+
+// Llena una lista con una fila por elemento; si no hay ninguno, muestra el mensaje "vacio".
+function lista(id, items, vacio, fila) {
+  $(id).replaceChildren(...(items.length ? items.map(fila) : [el('li', 'vacio', vacio)]));
+}
+
+// Filas con barra. Balances: la barra sale del centro, a la derecha si gana y a la izquierda si pierde.
+// Químicos: barra normal desde la izquierda. El más grande llena la barra; los demás, en proporción.
+function barras(id, items, vacio, quimico) {
+  const max = Math.max(0, ...items.map(i => Math.abs(i.monto))) || 1;
+  lista(id, items, vacio, i => {
+    const c = quimico ? 'quimico' : clase(i.monto);
+    const li = el('li', 'fila'), cuerpo = el('div', 'cuerpo'), arriba = el('div', 'fila-top');
+    const barra = el('div', 'barra'), relleno = el('span', 'relleno ' + c);
+    const parte = Math.abs(i.monto) / max * (quimico ? 100 : 50);
+    relleno.style.width = parte + '%';
+    relleno.style.left = quimico ? '0' : i.monto < 0 ? (50 - parte) + '%' : '50%';
+    barra.setAttribute('aria-hidden', 'true');
+    barra.append(relleno);
+    if (!quimico) barra.append(el('span', 'eje'));
+    arriba.append(el('span', 'nombre', i.destino), el('span', 'valor ' + c, quimico ? plata(i.monto) : resultado(i.monto)));
+    cuerpo.append(arriba, barra);
+    li.append(dibujo(i.destino), cuerpo);
+    return li;
+  });
+}
+
+// Cabecera: nombre, "Dueño: José · 12 hectáreas" y una etiqueta por producto. Lo que falte no se muestra.
+function pintarFicha(f) {
+  const ha = Number(f.hectareas);
+  $('nombre').textContent = f.nombre;
+  $('ficha').textContent = [f.dueno && `Dueño: ${f.dueno}`,
+    f.hectareas != null && `${ha.toLocaleString('es-EC', { maximumFractionDigits: 2 })} ${ha === 1 ? 'hectárea' : 'hectáreas'}`]
+    .filter(Boolean).join(' · ');
+  const chips = Object.keys(PRODUCTOS).filter(p => f.produce.includes(p)).map(p => {
+    const chip = el('span', 'chip');
+    chip.append(dibujo(PRODUCTOS[p]), PRODUCTOS[p]);
+    return chip;
+  });
+  $('produce').replaceChildren(...(chips.length ? [el('span', 'sub', 'Produce:'), ...chips] : []));
+}
+
+// Dibuja todo el panel con la respuesta de /api/panel.
+function pintar(d) {
+  pintarFicha(d.finca);
+  $('hora').textContent = 'actualizado ' + new Date().toLocaleTimeString('es-EC');
+  $('total').textContent = resultado(d.total);
+  $('total').className = 'sello num ' + clase(d.total);
+
+  barras('balances', d.balances, 'Todavía no hay anotaciones');
+  barras('quimicos', d.quimicos, 'Sin gastos en químicos anotados', true);
+
+  lista('proximas', d.proximas, 'Nada pendiente', r => {
+    const li = el('li', 'evento'), cal = el('div', 'cal'), cuerpo = el('div', 'cuerpo'), f = fecha(r.proximaFecha);
+    cal.append(el('span', null, mes(f).toUpperCase()), el('b', null, f.getDate()));
+    cuerpo.append(el('div', 'titulo', r.nota || NOMBRES[r.evento]), el('div', 'sub', `${r.destino} · ${cuando(r.proximaFecha)}`));
+    li.append(cal, cuerpo);
+    return li;
+  });
+
+  lista('ultimas', d.ultimas, 'Todavía no hay anotaciones', r => {
+    const li = el('li'), f = fecha(r.fecha), texto = el('div'), venta = r.evento === 'VENTA';
+    texto.append(el('div', 'titulo', r.nota || NOMBRES[r.evento]), el('div', 'sub', `${r.destino} · ${NOMBRES[r.evento]}`));
+    li.append(el('span', 'dia', `${f.getDate()} ${mes(f)}`), texto,
+      el('span', 'monto ' + (r.monto ? (venta ? 'gana' : 'pierde') : ''), r.monto ? (venta ? '+' : '−') + plata(r.monto) : ''));
+    return li;
+  });
+}
+
+// Pide los datos al servidor y vuelve a pedirlos cada 3 segundos.
+// Código equivocado (404): muestra "Enlace no válido" y deja de pedir.
+// Sin conexión: muestra el aviso rojo y deja en pantalla los últimos datos.
+async function cargar() {
+  try {
+    const res = await fetch('/api/panel?finca=' + encodeURIComponent(finca), { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+    if (res.status === 404) {
+      $('nombre').textContent = 'Enlace no válido';
+      $('hora').textContent = 'sin datos';
+      document.querySelector('main').innerHTML = '<div class="hoja error">Este enlace no tiene un código de finca válido.<br>Revisa el enlace o vuelve a escanear el QR.</div>';
+      return;
+    }
+    if (!res.ok) throw new Error(res.status);
+    pintar(await res.json());
+    $('aviso').hidden = true;
+  } catch (e) {
+    $('aviso').hidden = false; // se quedan los últimos datos en pantalla
+  }
+  setTimeout(cargar, 3000);
+}
+
+// Arranque: fecha de hoy y primera carga.
+$('hoy').textContent = new Date().toLocaleDateString('es-EC', { weekday: 'long', day: 'numeric', month: 'long' });
+cargar();
+</script>
+</body>
+</html>

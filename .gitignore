@@ -1,6 +1,8 @@
 target/
 data/
 .env
+# Claves del bot (versión unida de A)
+secretos.properties
 *.local.properties
 .claude
 # Configuración personal de IntelliJ: cada quien la genera al abrir el proyecto.

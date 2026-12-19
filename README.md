@@ -27,6 +27,9 @@ Pensado primero para el teléfono, con letra grande. Verde es ganancia y rojo es
 Además:
 - Se **actualiza solo cada 3 segundos**: si el bot guarda algo, aparece sin recargar la página.
 - Si se pierde la conexión, sale **"Sin conexión, reintentando"** y se quedan los últimos datos en pantalla.
+- **Abre sin internet**: el teléfono guarda la página y los últimos datos que vio. Sin conexión muestra esos datos
+  con la hora en que se guardaron (ej. "actualizado 18 dic, 1:43 p. m."). Hace falta haberlo abierto una vez con
+  internet, y la página guardada solo funciona desde el enlace `https` del túnel o desde `localhost`.
 - Si el código del enlace no existe, sale **"Enlace no válido"** y no se muestra nada de ninguna finca.
 
 ---
@@ -155,6 +158,7 @@ Respuesta con los datos de ejemplo (recortada):
     │   ├── application.properties   Configuración (puerto, base de datos)
     │   └── static/
     │       ├── index.html           El panel
+    │       ├── sw.js                Guarda el panel en el teléfono para abrirlo sin internet
     │       └── qr.html              Página para imprimir el QR
     └── test/java/com/mifinca/
         └── PanelControllerTest.java Pruebas de las cuentas

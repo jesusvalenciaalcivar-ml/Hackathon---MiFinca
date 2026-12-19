@@ -37,28 +37,29 @@
 
   /* Cabecera: nombre de la finca, ficha (dueño, hectáreas, lo que produce) y fecha de hoy. */
   header { max-width: 1080px; margin: 0 auto; padding: 22px 18px 6px; }
-  .marca { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--verde); }
+  .marca { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--verde); }
   h1 { margin: 2px 0 0; font: 800 34px/1.1 var(--titulos); }
   .ficha { margin: 6px 0 0; font-weight: 700; }
-  .produce { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; font-size: 15px; }
+  .produce { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; font-size: 18px; }
   .chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px 3px 3px; border: 1px solid var(--linea); border-radius: 999px; background: var(--hoja); font-weight: 700; }
   .chip .icono { width: 30px; height: 30px; }
   .chip .icono svg { width: 20px; height: 20px; }
   .hoy { margin: 10px 0 0; color: var(--suave); }
   .hoy::first-letter { text-transform: uppercase; }
-  .nota { margin: 12px 0 0; padding-top: 10px; border-top: 3px double var(--tinta); font-size: 14px; color: var(--suave); }
+  .nota { margin: 12px 0 0; padding-top: 10px; border-top: 3px double var(--tinta); font-size: 18px; color: var(--suave); }
 
   /* Cada cuadro es una "hoja". En el teléfono van una debajo de otra; en pantalla ancha, en dos columnas (ver al final). */
   main { max-width: 1080px; margin: 0 auto; padding: 12px 18px 36px; }
   .rejilla { display: grid; gap: 16px; }
   .hoja { min-width: 0; padding: 18px; background: var(--hoja); border: 1px solid var(--linea); border-radius: 6px; box-shadow: 0 1px 0 var(--linea); }
   h2 { margin: 0; font: 600 21px/1.25 var(--titulos); }
-  .ayuda { margin: 4px 0 10px; font-size: 15px; color: var(--suave); }
+  .ayuda { margin: 4px 0 10px; font-size: 18px; color: var(--suave); }
 
   /* Balance total, dibujado como un sello de tinta. */
   .total { text-align: center; padding: 20px 18px; }
   .sello { display: inline-block; margin: 12px 0 6px; padding: 4px 18px 8px; border: 3px solid currentColor; border-radius: 10px; transform: rotate(-2deg); font: 800 clamp(32px, 10.5vw, 60px)/1.1 var(--titulos); }
   .total .ayuda { margin: 6px 0 0; }
+  .total .produce-total { margin-top: 4px; font-weight: 700; color: var(--tinta); }
   .gana { color: var(--verde); }
   .pierde { color: var(--rojo); }
 
@@ -71,9 +72,12 @@
   .cuerpo { flex: 1; min-width: 0; }
   .fila-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
   .nombre, .titulo { min-width: 0; overflow-wrap: anywhere; font-weight: 700; }
+  .titulo::first-letter { text-transform: uppercase; }
   .valor, .monto { flex: none; font: 800 18px var(--titulos); }
   .valor.quimico { color: var(--ocre-texto); }
-  .sub { font-size: 15px; color: var(--suave); }
+  .sub { font-size: 18px; color: var(--suave); }
+  /* Una línea por trabajo dentro de cada grupo de "Trabajos del mes". */
+  .linea { margin-top: 4px; }
 
   /* Ganancia crece a la derecha del eje, pérdida a la izquierda. */
   .barra { position: relative; height: 10px; margin-top: 8px; border-radius: 5px; background: var(--pista); }
@@ -84,15 +88,15 @@
   .relleno.quimico { background: var(--ocre); }
 
   /* Hoja de calendario de "Próximas fechas": mes arriba en rojo, día abajo. */
-  .cal { flex: none; width: 54px; overflow: hidden; text-align: center; background: #fff; border: 1px solid var(--linea); border-radius: 6px; }
-  .cal span { display: block; padding: 2px 0; font-size: 12px; font-weight: 700; letter-spacing: .08em; color: #fff; background: var(--rojo); }
+  .cal { flex: none; width: 64px; overflow: hidden; text-align: center; background: #fff; border: 1px solid var(--linea); border-radius: 6px; }
+  .cal span { display: block; padding: 2px 0; font-size: 18px; font-weight: 700; letter-spacing: .08em; color: #fff; background: var(--rojo); }
   .cal b { display: block; padding: 2px 0 4px; font: 800 24px/1.1 var(--titulos); }
 
   /* Página de cuaderno: fecha en el margen, línea roja, renglones. */
-  .cuaderno { background: linear-gradient(90deg, transparent 57px, var(--margen) 57px, var(--margen) 59px, transparent 59px); }
-  .cuaderno li { display: grid; grid-template-columns: 50px 1fr auto; gap: 0 16px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--linea); }
-  .cuaderno .dia { font-size: 13px; font-weight: 700; text-transform: uppercase; color: var(--suave); }
-  .cuaderno .vacio { display: block; padding-left: 66px; }
+  .cuaderno { background: linear-gradient(90deg, transparent 69px, var(--margen) 69px, var(--margen) 71px, transparent 71px); }
+  .cuaderno li { display: grid; grid-template-columns: 64px 1fr auto; gap: 0 12px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--linea); }
+  .cuaderno .dia { font-size: 18px; font-weight: 700; text-transform: uppercase; color: var(--suave); }
+  .cuaderno .vacio { display: block; padding-left: 80px; }
   .vacio { padding: 8px 0; color: var(--suave); }
   .error { padding: 32px 18px; text-align: center; }
 
@@ -115,7 +119,7 @@
   <p class="ficha" id="ficha"></p>
   <div class="produce" id="produce"></div>
   <p class="hoy" id="hoy"></p>
-  <p class="nota">Son datos de ejemplo · según lo anotado · <span class="num" id="hora">conectando…</span></p>
+  <p class="nota"><span id="ejemplo">Son datos de ejemplo · </span>según lo anotado · <span class="num" id="hora">conectando…</span></p>
 </header>
 <main>
   <div class="rejilla">
@@ -123,6 +127,13 @@
       <h2>Balance total</h2>
       <div class="sello num" id="total">…</div>
       <p class="ayuda">Lo que vendió menos lo que gastó, según lo anotado.</p>
+      <p class="ayuda produce-total" id="produceTotal"></p>
+    </section>
+    <!-- Nuestro argumento de sostenibilidad: va arriba, después del balance. Solo cuenta, no promete nada. -->
+    <section class="hoja">
+      <h2>Cuidado de la tierra</h2>
+      <p class="ayuda">Cuántas veces se aplicó algo a la tierra, según lo anotado.</p>
+      <ul id="ambiente"></ul>
     </section>
     <section class="hoja">
       <h2>Qué me deja plata</h2>
@@ -133,6 +144,22 @@
       <h2>Gasto en químicos</h2>
       <p class="ayuda">Ver dónde se gasta más ayuda a decidir dónde usar menos.</p>
       <ul id="quimicos"></ul>
+    </section>
+    <section class="hoja">
+      <h2>Cosechas</h2>
+      <p class="ayuda">Lo que salió de la finca, según lo anotado.</p>
+      <ul id="cosechas"></ul>
+    </section>
+    <section class="hoja">
+      <h2>Trabajos del mes</h2>
+      <p class="ayuda">Lo que se hizo este mes en cada parte de la finca.</p>
+      <ul id="trabajos"></ul>
+    </section>
+    <!-- Solo lo que se anotó. No se ponen recetas ni se recomiendan venenos. -->
+    <section class="hoja">
+      <h2>Plagas y enfermedades</h2>
+      <p class="ayuda">Lo que se vio en la finca, según lo anotado.</p>
+      <ul id="problemas"></ul>
     </section>
     <section class="hoja">
       <h2>Próximas fechas</h2>
@@ -152,22 +179,28 @@ const finca = new URLSearchParams(location.search).get('finca') || '';
 // Atajo para buscar un elemento por su id.
 const $ = id => document.getElementById(id);
 // Cómo se escribe cada evento en pantalla.
-const NOMBRES = { VENTA: 'Venta', GASTO: 'Gasto', VACUNA: 'Vacuna', PARTO: 'Parto', TRATAMIENTO: 'Tratamiento' };
+const NOMBRES = { VENTA: 'Venta', GASTO: 'Gasto', COSECHA: 'Cosecha', ACTIVIDAD: 'Trabajo', VACUNA: 'Vacuna', PARTO: 'Parto', TRATAMIENTO: 'Tratamiento' };
 // Productos de la ficha, en el orden en que se muestran.
 const PRODUCTOS = { CACAO: 'Cacao', PLATANO: 'Plátano', GANADO: 'Ganado' };
 
-// Dibujos fijos (no vienen de los datos), uno por cultivo o animal.
-const DIBUJOS = {
-  cacao: ['#7b4b2a', '<g transform="rotate(-30 12 12)"><ellipse cx="12" cy="12" rx="5.5" ry="9"/><path d="M12 3.2c-1.6 5-1.6 12.6 0 17.6M8.6 5.2c-1.2 4.4-1.2 9.2 0 13.6M15.4 5.2c1.2 4.4 1.2 9.2 0 13.6"/></g>'],
-  platano: ['#9a7300', '<path d="M4.5 12.5c1.5 5.5 9.5 8 14.5-1 .8-1.5 1-3.5.6-5"/><path d="M4.5 12.5c3 2.5 10 2.5 13.4-6.6"/><path d="M19.4 6 19 3.8"/>'],
-  ganado: ['#5d6b3a', '<path d="M7.5 8.5C5 8.5 3.5 7 3.5 5.5M16.5 8.5c2.5 0 4-1.5 4-3"/><path d="M7 9.5c0-2 2-3 5-3s5 1 5 3V15a5 5 0 0 1-10 0z"/><ellipse cx="12" cy="16" rx="3.2" ry="2.2"/><path d="M10.8 16h.01M13.2 16h.01M9.6 11h.01M14.4 11h.01"/>'],
-  general: ['#6b6457', '<path d="M4 11 12 5l8 6v8H4z"/><path d="M10 19v-5h4v5"/>']
+// Quita tildes y mayúsculas para comparar nombres.
+const sinTildes = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+// Grupo de un destino. Cualquier otro nombre es un animal (el bot guarda "Lola", "Canela"): va en Ganado.
+const grupo = destino => {
+  const n = sinTildes(destino);
+  return n.includes('cacao') ? 'Cacao' : /platano|banano/.test(n) ? 'Plátano' : /general|finca/.test(n) ? 'Toda la finca' : 'Ganado';
 };
-// Elige el dibujo por el nombre del destino, sin importar tildes ni mayúsculas. Lo que no reconoce usa la casa (finca general).
+
+// Dibujos fijos (no vienen de los datos), uno por grupo.
+const DIBUJOS = {
+  'Cacao': ['#7b4b2a', '<g transform="rotate(-30 12 12)"><ellipse cx="12" cy="12" rx="5.5" ry="9"/><path d="M12 3.2c-1.6 5-1.6 12.6 0 17.6M8.6 5.2c-1.2 4.4-1.2 9.2 0 13.6M15.4 5.2c1.2 4.4 1.2 9.2 0 13.6"/></g>'],
+  'Plátano': ['#9a7300', '<path d="M4.5 12.5c1.5 5.5 9.5 8 14.5-1 .8-1.5 1-3.5.6-5"/><path d="M4.5 12.5c3 2.5 10 2.5 13.4-6.6"/><path d="M19.4 6 19 3.8"/>'],
+  'Ganado': ['#5d6b3a', '<path d="M7.5 8.5C5 8.5 3.5 7 3.5 5.5M16.5 8.5c2.5 0 4-1.5 4-3"/><path d="M7 9.5c0-2 2-3 5-3s5 1 5 3V15a5 5 0 0 1-10 0z"/><ellipse cx="12" cy="16" rx="3.2" ry="2.2"/><path d="M10.8 16h.01M13.2 16h.01M9.6 11h.01M14.4 11h.01"/>'],
+  'Toda la finca': ['#6b6457', '<path d="M4 11 12 5l8 6v8H4z"/><path d="M10 19v-5h4v5"/>']
+};
+// Dibujo del grupo del destino (cacao, plátano, ganado o casa para toda la finca).
 function dibujo(destino) {
-  const n = destino.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const [color, trazos] = n.includes('cacao') ? DIBUJOS.cacao : n.includes('platano') ? DIBUJOS.platano
-    : /ganado|vaca|toro|terner|lola/.test(n) ? DIBUJOS.ganado : DIBUJOS.general;
+  const [color, trazos] = DIBUJOS[grupo(destino)];
   const icono = el('span', 'icono');
   icono.style.setProperty('--c', color);
   icono.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${trazos}</svg>`;
@@ -184,12 +217,28 @@ const resultado = n => (n > 0 ? 'Gana ' : n < 0 ? 'Pierde ' : '') + plata(n);
 const fecha = s => { const [a, m, d] = s.split('-'); return new Date(a, m - 1, d); };
 // Mes corto: "dic".
 const mes = f => f.toLocaleDateString('es-EC', { month: 'short' }).replace('.', '');
+// "2026-12-12" -> "12 dic". El espacio fijo (\u00a0) evita que el número y la palabra queden en líneas distintas.
+const diaMes = s => { const f = fecha(s); return `${f.getDate()}\u00a0${mes(f)}`; };
+// "1 vez", "3 veces"; "1 persona", "3 personas".
+const veces = n => n + (n === 1 ? '\u00a0vez' : '\u00a0veces');
+const personas = n => n + (n === 1 ? '\u00a0persona' : '\u00a0personas');
+// ["cacao", "plátano", "ganado"] -> "cacao, plátano y ganado".
+const unir = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' y ' + a.at(-1) : a.join('');
 // Cuánto falta: "hoy", "mañana" o "en N días".
 const cuando = s => {
   const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
   const dias = Math.round((fecha(s) - hoy) / 86400000);
   return dias === 0 ? 'hoy' : dias === 1 ? 'mañana' : `en ${dias} días`;
 };
+// Hora de los datos: "1:10:11 p. m." si son de hoy; "18 dic, 1:10 p. m." si son de otro día (datos guardados).
+const horaTexto = f => f.toDateString() === new Date().toDateString() ? f.toLocaleTimeString('es-EC')
+  : `${f.getDate()} ${mes(f)}, ${f.toLocaleTimeString('es-EC', { hour: 'numeric', minute: '2-digit' })}`;
+
+// Lo último que se vio, guardado en este teléfono para mostrarlo si después abre sin conexión.
+// Se guarda por código de finca. Si el navegador no deja guardar (modo privado), el panel sigue funcionando.
+const CLAVE = 'mi-finca:' + finca;
+const guardar = d => { try { localStorage.setItem(CLAVE, JSON.stringify({ d, hora: Date.now() })); } catch (e) {} };
+const guardado = () => { try { return JSON.parse(localStorage.getItem(CLAVE)); } catch (e) { return null; } };
 
 // Crea un elemento con texto. Usa textContent, nunca innerHTML: así un texto que llegue del bot no puede meter código en la página.
 function el(tag, cls, texto) {
@@ -225,6 +274,9 @@ function barras(id, items, vacio, quimico) {
   });
 }
 
+// Qué produce la finca. La versión unida manda platano, cacao y ganado (sí o no); la anterior, una lista "produce".
+const producidos = f => Object.keys(PRODUCTOS).filter(p => f.produce ? f.produce.includes(p) : f[p.toLowerCase()]);
+
 // Cabecera: nombre, "Dueño: José · 12 hectáreas" y una etiqueta por producto. Lo que falte no se muestra.
 function pintarFicha(f) {
   const ha = Number(f.hectareas);
@@ -232,36 +284,93 @@ function pintarFicha(f) {
   $('ficha').textContent = [f.dueno && `Dueño: ${f.dueno}`,
     f.hectareas != null && `${ha.toLocaleString('es-EC', { maximumFractionDigits: 2 })} ${ha === 1 ? 'hectárea' : 'hectáreas'}`]
     .filter(Boolean).join(' · ');
-  const chips = Object.keys(PRODUCTOS).filter(p => f.produce.includes(p)).map(p => {
+  const chips = producidos(f).map(p => {
     const chip = el('span', 'chip');
     chip.append(dibujo(PRODUCTOS[p]), PRODUCTOS[p]);
     return chip;
   });
   $('produce').replaceChildren(...(chips.length ? [el('span', 'sub', 'Produce:'), ...chips] : []));
+  // "Son datos de ejemplo" solo en la finca de ejemplo.
+  $('ejemplo').hidden = f.ejemplo === false;
+  // Bajo el total: "Produce 2 de 3: cacao y ganado".
+  const nombres = producidos(f).map(p => PRODUCTOS[p].toLowerCase());
+  $('produceTotal').textContent = nombres.length ? `Produce ${nombres.length} de 3: ${unir(nombres)}` : '';
 }
 
-// Dibuja todo el panel con la respuesta de /api/panel.
-function pintar(d) {
+// Fila sencilla: nombre a la izquierda y valor a la derecha, con dibujo si se da un destino.
+function filaSimple(nombre, valor, destino) {
+  const li = el('li', 'fila'), arriba = el('div', 'fila-top cuerpo');
+  arriba.append(el('span', 'nombre', nombre), el('span', 'valor', valor));
+  if (destino != null) li.append(dibujo(destino));
+  li.append(arriba);
+  return li;
+}
+
+// "Cuidado de la tierra": cuántas aplicaciones químicas y orgánicas, y gasto en químicos por hectárea.
+// El gasto por hectárea no sale si la finca no tiene hectáreas (llega vacío).
+function pintarAmbiente(a) {
+  const filas = !a ? [] : [
+    ['Químicos', veces(a.aplicacionesQuimicas ?? 0)],
+    ['Abono o control orgánico', veces(a.aplicacionesOrganicas ?? 0)],
+    a.quimicosPorHectarea != null && ['Gasto en químicos por hectárea', plata(a.quimicosPorHectarea)]
+  ].filter(Boolean);
+  lista('ambiente', filas, 'Todavía no hay aplicaciones anotadas', ([nombre, valor]) => filaSimple(nombre, valor));
+}
+
+// "Trabajos del mes", agrupados por Cacao, Plátano, Ganado y Toda la finca. Ej. "Enfunde · 1 vez · última: 12 dic".
+function pintarTrabajos(trabajos) {
+  const grupos = new Map(['Cacao', 'Plátano', 'Ganado', 'Toda la finca'].map(g => [g, []]));
+  for (const t of trabajos) grupos.get(grupo(t.destino)).push(t);
+  lista('trabajos', [...grupos].filter(([, ts]) => ts.length), 'Todavía no hay trabajos este mes', ([g, ts]) => {
+    const li = el('li', 'fila'), cuerpo = el('div', 'cuerpo');
+    cuerpo.append(el('div', 'nombre', g), ...ts.map(t => el('div', 'linea',
+      [t.labor || 'Trabajo', t.veces != null && veces(t.veces), t.ultimaVez && 'última:\u00a0' + diaMes(t.ultimaVez)].filter(Boolean).join(' · '))));
+    li.append(dibujo(g), cuerpo);
+    return li;
+  });
+}
+
+// Dibuja todo el panel con la respuesta de /api/panel. hora: cuándo se obtuvieron esos datos.
+let pintado = false;
+function pintar(d, hora) {
+  pintado = true;
   pintarFicha(d.finca);
-  $('hora').textContent = 'actualizado ' + new Date().toLocaleTimeString('es-EC');
+  $('hora').textContent = 'actualizado ' + horaTexto(hora);
   $('total').textContent = resultado(d.total);
   $('total').className = 'sello num ' + clase(d.total);
 
   barras('balances', d.balances, 'Todavía no hay anotaciones');
   barras('quimicos', d.quimicos, 'Sin gastos en químicos anotados', true);
+  pintarAmbiente(d.ambiente);
+
+  // Lo que llega en cosechas ya viene escrito: "Cacao" y "2 quintales".
+  lista('cosechas', d.cosechas || [], 'Todavía no hay cosechas anotadas', c => filaSimple(c.que || '', c.cuanto || '', c.que));
+  pintarTrabajos(d.trabajos || []);
+  // Solo el nombre de la plaga o enfermedad, dónde y cuántas veces. Nunca recetas.
+  lista('problemas', d.problemas || [], 'Ninguna anotada', p => {
+    const li = el('li', 'fila'), cuerpo = el('div', 'cuerpo');
+    cuerpo.append(el('div', 'titulo', p.problema || 'Sin nombre'),
+      el('div', 'sub', [p.destino, p.veces != null && veces(p.veces), p.ultimaVez && 'última:\u00a0' + diaMes(p.ultimaVez)].filter(Boolean).join(' · ')));
+    li.append(dibujo(p.destino), cuerpo);
+    return li;
+  });
 
   lista('proximas', d.proximas, 'Nada pendiente', r => {
     const li = el('li', 'evento'), cal = el('div', 'cal'), cuerpo = el('div', 'cuerpo'), f = fecha(r.proximaFecha);
     cal.append(el('span', null, mes(f).toUpperCase()), el('b', null, f.getDate()));
-    cuerpo.append(el('div', 'titulo', r.nota || NOMBRES[r.evento]), el('div', 'sub', `${r.destino} · ${cuando(r.proximaFecha)}`));
+    cuerpo.append(el('div', 'titulo', r.nota || r.labor || NOMBRES[r.evento]), el('div', 'sub', `${r.destino} · ${cuando(r.proximaFecha)}`));
     li.append(cal, cuerpo);
     return li;
   });
 
+  // El trabajo exacto (labor) va en lugar de "Trabajo", "Gasto" o "Tratamiento". Lote, personas, problema
+  // y presentación solo salen si llegan.
   lista('ultimas', d.ultimas, 'Todavía no hay anotaciones', r => {
-    const li = el('li'), f = fecha(r.fecha), texto = el('div'), venta = r.evento === 'VENTA';
-    texto.append(el('div', 'titulo', r.nota || NOMBRES[r.evento]), el('div', 'sub', `${r.destino} · ${NOMBRES[r.evento]}`));
-    li.append(el('span', 'dia', `${f.getDate()} ${mes(f)}`), texto,
+    const li = el('li'), texto = el('div'), venta = r.evento === 'VENTA';
+    const que = r.labor || NOMBRES[r.evento] || r.evento;
+    texto.append(el('div', 'titulo', r.nota || que), el('div', 'sub',
+      [r.destino, r.nota && que, r.lote, r.personas && personas(r.personas), r.problema, r.presentacion].filter(Boolean).join(' · ')));
+    li.append(el('span', 'dia', diaMes(r.fecha)), texto,
       el('span', 'monto ' + (r.monto ? (venta ? 'gana' : 'pierde') : ''), r.monto ? (venta ? '+' : '−') + plata(r.monto) : ''));
     return li;
   });
@@ -269,7 +378,8 @@ function pintar(d) {
 
 // Pide los datos al servidor y vuelve a pedirlos cada 3 segundos.
 // Código equivocado (404): muestra "Enlace no válido" y deja de pedir.
-// Sin conexión: muestra el aviso rojo y deja en pantalla los últimos datos.
+// Sin conexión: muestra el aviso rojo y deja en pantalla los últimos datos. Si la página recién abre,
+// muestra los guardados en el teléfono, con la hora en que se guardaron.
 async function cargar() {
   try {
     const res = await fetch('/api/panel?finca=' + encodeURIComponent(finca), { cache: 'no-store', signal: AbortSignal.timeout(8000) });
@@ -280,10 +390,14 @@ async function cargar() {
       return;
     }
     if (!res.ok) throw new Error(res.status);
-    pintar(await res.json());
+    const d = await res.json();
+    pintar(d, new Date());
+    guardar(d);
     $('aviso').hidden = true;
   } catch (e) {
-    $('aviso').hidden = false; // se quedan los últimos datos en pantalla
+    const g = !pintado && guardado();
+    if (g) pintar(g.d, new Date(g.hora));
+    $('aviso').hidden = false;
   }
   setTimeout(cargar, 3000);
 }
@@ -291,6 +405,8 @@ async function cargar() {
 // Arranque: fecha de hoy y primera carga.
 $('hoy').textContent = new Date().toLocaleDateString('es-EC', { weekday: 'long', day: 'numeric', month: 'long' });
 cargar();
+// Guarda la página en el teléfono para que abra sin internet (ver sw.js).
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 </script>
 </body>
 </html>

@@ -16,6 +16,9 @@ public class Usuario {
   public static final String PRODUCTOS = "PRODUCTOS";
   /** Se le preguntó si tiene otra finca. Ya puede anotar. */
   public static final String OTRA = "OTRA";
+  /** Se le preguntó qué dato está mal. Ya puede anotar. */
+  public static final String CORREGIR = "CORREGIR";
+  public static final String CORRIGE_PRODUCTOS = "CORRIGE_PRODUCTOS";
   public static final String LISTO = "LISTO";
 
   @Id

@@ -35,6 +35,11 @@ public class BotServicio {
   private static final int MAX_LETRAS = 2000;
   private static final BigDecimal MAX_NUMERO = new BigDecimal("1000000");
 
+  /** Pistas para la IA de voz durante el registro: sin ellas oye "al Sibar" en vez de "Alcívar". */
+  private static final List<String> NOMBRES_COMUNES = List.of("Jesús Alcívar", "María Zambrano", "José Cedeño",
+      "Rosa Vera", "Luis Moreira", "Ana Mendoza", "Carlos Macías", "Carmen Intriago", "Pedro Loor", "Juan Delgado",
+      "Jandry García Palma", "Quishpe", "Guamán", "Chávez", "Vélez", "Bravo", "La Esperanza", "El Porvenir");
+
   private static final String AYUDA = """
       🌱 Soy tu cuaderno de la finca. ⟦Cuéntame qué hiciste hoy⟧, escribiendo o con un audio:
 
@@ -189,7 +194,8 @@ public class BotServicio {
         telegram.enviar(chat, "Por seguridad, la cédula no me la digas por audio. Escríbela con números, por favor.");
         return;
       }
-      texto = groq.transcribir(telegram.descargar(entrada.getVozId()), vocabulario.destinos());
+      texto = groq.transcribir(telegram.descargar(entrada.getVozId()),
+          finca == null ? NOMBRES_COMUNES : vocabulario.destinos());
       if (texto.isEmpty()) {
         telegram.enviar(chat, "No escuché bien el audio. Repítelo o escríbelo, por favor.");
         return;
@@ -202,6 +208,9 @@ public class BotServicio {
       return;
     }
     if (finca == null) {
+      if (!encabezado.isEmpty()) {
+        telegram.enviar(chat, encabezado.strip()); // Así ve si un nombre se escuchó mal.
+      }
       boolean traeCedula = fincas.esperaCedula(chat);
       fincas.responder(chat, texto);
       if (traeCedula && !fincas.esperaCedula(chat)) {
@@ -209,7 +218,7 @@ public class BotServicio {
       }
       return;
     }
-    if (fincas.respondeOtra(chat, texto)) {
+    if (fincas.corregirPorTexto(chat, texto) || fincas.respondeOtra(chat, texto)) {
       return;
     }
 
@@ -394,14 +403,20 @@ public class BotServicio {
     long chat = mensaje.path("chat").path("id").asLong(0);
     long mensajeId = mensaje.path("message_id").asLong(0);
     String[] partes = boton.path("data").asString("").split(":");
-    if (chat != 0 && partes.length == 2 && List.of("permiso", "otra", "finca").contains(partes[0])) {
+    if (chat != 0 && partes.length == 2 && List.of("permiso", "otra", "finca", "corregir").contains(partes[0])) {
       borradores.remove(chat); // Lo que quedó a medias era de la otra finca.
       switch (partes[0] + ":" + partes[1]) {
         case "permiso:si" -> fincas.responderConsentimiento(chat, true);
         case "permiso:no" -> fincas.responderConsentimiento(chat, false);
         case "otra:si" -> fincas.nueva(chat);
         case "otra:no" -> fincas.noTieneOtra(chat);
-        default -> fincas.elegir(chat, partes[1]);
+        default -> {
+          if (partes[0].equals("corregir")) {
+            fincas.corregirDato(chat, partes[1]);
+          } else {
+            fincas.elegir(chat, partes[1]);
+          }
+        }
       }
       return;
     }

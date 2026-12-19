@@ -586,6 +586,62 @@ class MiFincaApplicationTests {
   }
 
   @Test
+  void corrigeSoloElDatoQueEstaMal() throws Exception {
+    Finca f = conFinca("Mia");
+    f.setHectareas(new BigDecimal("23"));
+    fincas.save(f);
+    escribir("/registro");
+    JsonNode menu = esperar("sendMessage");
+    assertThat(texto(menu)).contains("¿Qué dato está mal?");
+    tocar(boton(menu, 1), chat);
+    assertThat(texto(esperar("sendMessage"))).contains("nombre y apellido");
+    colaVacia();
+    escribir("Jesús Alcívar");
+    assertThat(texto(esperar("sendMessage"))).contains("Corregido", "Finca Mia", "Jesús Alcívar", "Hectáreas: 23");
+    colaVacia();
+
+    escribir("las hectáreas están mal"); // Sin comandos también.
+    assertThat(texto(esperar("sendMessage"))).contains("¿Cuántas hectáreas");
+    colaVacia();
+    escribir("5");
+    assertThat(texto(esperar("sendMessage"))).contains("Corregido", "Hectáreas: 5", "Jesús Alcívar");
+    colaVacia();
+
+    tocar("corregir:productos", chat);
+    esperar("sendMessage");
+    tocar("prod:ganado", chat);
+    esperar("editMessageText");
+    tocar("prod:fin", chat);
+    assertThat(texto(esperar("sendMessage"))).contains("Corregido", "Cacao, Ganado").doesNotContain("otra finca");
+
+    escribir("/registro");
+    esperar("sendMessage");
+    ia("Cacao", "VENTA", "OTRO", 50);
+    escribir("vendí 50 de cacao"); // Deja el menú sin tocar y sigue anotando.
+    assertThat(texto(esperar("sendMessage"))).contains("¿Está bien así?");
+
+    for (String si : List.of("mi apellido está mal", "el registro está mal", "quiero corregir mis datos", "Me equivoqué en el nombre")) {
+      assertThat(FincaServicio.pideCorregir(si)).as(si).isTrue();
+    }
+    for (String no : List.of("la vaca está mal", "cambié la cerca", "vendí 50 de cacao", "quiero ver mis datos")) {
+      assertThat(FincaServicio.pideCorregir(no)).as(no).isFalse();
+    }
+  }
+
+  @Test
+  void elAudioDelRegistroMuestraLoQueEscucho() throws Exception {
+    Usuario u = usuarios.findById(chat).orElseThrow();
+    u.setCedula(cedula());
+    u.setFincaCodigo(null);
+    u.setPaso(Usuario.NOMBRE);
+    usuarios.save(u);
+    mensaje(Map.of("voice", Map.of("file_id", "abc", "duration", 2)));
+    assertThat(texto(esperar("sendMessage"))).contains("Te escuché");
+    assertThat(texto(esperar("sendMessage"))).contains("¿Cómo se llama el dueño");
+    assertThat(audioRecibido).contains("Alcívar");
+  }
+
+  @Test
   void validaCedulasEcuatorianas() {
     String buena = cedula();
     assertThat(Cedula.valida(buena)).isTrue();

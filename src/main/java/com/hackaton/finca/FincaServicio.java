@@ -81,7 +81,7 @@ public class FincaServicio implements ApplicationRunner {
     } else if (terminado(u) || Usuario.CONSENTIMIENTO.equals(u.getPaso())) {
       pedirConsentimiento(chat); // Terminado pero sin cédula: se registró antes de que se pidiera.
       avanzar(u, Usuario.CONSENTIMIENTO);
-    } else if (Usuario.PRODUCTOS.equals(u.getPaso())) {
+    } else if (marcaProductos(u)) {
       preguntarProductos(chat, fincas.findById(u.getFincaCodigo()).orElseThrow());
     } else {
       telegram.enviar(chat, "Primero terminemos tu registro.\n\n" + preguntaDe(u.getPaso()));
@@ -105,7 +105,7 @@ public class FincaServicio implements ApplicationRunner {
     }
   }
 
-  /** Corrige los datos. Desde la demo, vuelve a la finca propia o crea una. */
+  /** Pregunta qué dato está mal. Desde la demo, vuelve a la finca propia o crea una. */
   public void corregir(long chat) {
     Usuario u = usuarios.findById(chat).orElse(null);
     if (u == null) {
@@ -126,10 +126,103 @@ public class FincaServicio implements ApplicationRunner {
         return;
       }
     }
-    telegram.enviar(chat, "Vamos a actualizar los datos. Tus anotaciones no se borran.\n\n"
-        + preguntaDe(Usuario.NOMBRE));
-    u.setPaso(Usuario.NOMBRE);
-    usuarios.save(u);
+    if (enUso(u).isPresent()) {
+      telegram.enviarConBotones(chat, "✏️ ⟦¿Qué dato está mal?⟧\nToca solo ese. Lo demás queda igual.", List.of(
+          opcionCorregir("🏡 Nombre de la finca", "nombre"), opcionCorregir("👤 Dueño o apellido", "dueno"),
+          opcionCorregir("📐 Hectáreas", "hectareas"), opcionCorregir("🌾 Qué produce", "productos"),
+          opcionCorregir("👍 Todo está bien", "nada")));
+      avanzar(u, Usuario.CORREGIR);
+    } else if (terminado(u)) {
+      telegram.enviar(chat, "Vamos a registrar tu finca.\n\n" + preguntaDe(Usuario.NOMBRE));
+      avanzar(u, Usuario.NOMBRE);
+    } else {
+      pedirRegistro(chat); // Todavía no termina: al final podrá corregir lo que quedó mal.
+    }
+  }
+
+  /** La finca propia y completa que está usando. La de ejemplo no se puede corregir. */
+  private Optional<Finca> enUso(Usuario u) {
+    return propias(u.getChatId()).stream().filter(f -> f.getCodigo().equals(u.getFincaCodigo())).findFirst();
+  }
+
+  private static List<Map<String, String>> opcionCorregir(String texto, String dato) {
+    return List.of(Map.of("text", texto, "callback_data", "corregir:" + dato));
+  }
+
+  /** Vuelve a preguntar solo el dato elegido. */
+  public void corregirDato(long chat, String dato) {
+    Usuario u = usuarios.findById(chat).orElse(null);
+    Finca f = u == null || u.getCedula() == null ? null : enUso(u).orElse(null);
+    if (f == null) {
+      return;
+    }
+    switch (dato) {
+      case "menu" -> corregir(chat);
+      case "nombre" -> {
+        telegram.enviar(chat, "✏️ ⟦¿Cómo se llama la finca?⟧\nEscríbelo con el teclado para que quede exacto.");
+        avanzar(u, Usuario.NOMBRE);
+      }
+      case "dueno" -> {
+        telegram.enviar(chat, "✏️ ⟦¿Cómo se llama el dueño o la dueña?⟧\n"
+            + "Escribe nombre y apellido con el teclado para que quede exacto.");
+        avanzar(u, Usuario.DUENO);
+      }
+      case "hectareas" -> {
+        telegram.enviar(chat, "✏️ ⟦¿Cuántas hectáreas tiene?⟧\nSi no sabes, dime: no sé.");
+        avanzar(u, Usuario.HECTAREAS);
+      }
+      case "productos" -> {
+        preguntarProductos(chat, f);
+        avanzar(u, Usuario.CORRIGE_PRODUCTOS);
+      }
+      default -> {
+        telegram.enviar(chat, "👍 Perfecto, todo queda igual.");
+        avanzar(u, Usuario.LISTO);
+      }
+    }
+  }
+
+  /** "Mi apellido está mal" o la respuesta al menú. Devuelve false si habló de otra cosa: es una anotación. */
+  public boolean corregirPorTexto(long chat, String texto) {
+    Usuario u = usuarios.findById(chat).orElse(null);
+    if (u == null) {
+      return false;
+    }
+    boolean preguntado = Usuario.CORREGIR.equals(u.getPaso());
+    if (!preguntado && !pideCorregir(texto)) {
+      return false;
+    }
+    String t = simple(texto);
+    String dato = t.matches(".*\\b(apellidos?|duen[oa]|mi nombre)\\b.*") ? "dueno"
+        : t.matches(".*\\bhectareas?\\b.*") ? "hectareas"
+        : t.matches(".*\\b(produce|produzco|productos?)\\b.*") ? "productos"
+        : t.matches(".*\\bnombre\\b.*\\bfinca\\b.*") || preguntado && t.matches("(el )?nombre[.]?") ? "nombre"
+        : preguntado && t.matches("(no|nada|ninguno|todo (esta )?bien|ya)[.]?") ? "nada" : null;
+    if (dato != null && u.getCedula() != null && enUso(u).isPresent()) {
+      corregirDato(chat, dato);
+      return true;
+    }
+    if (pideCorregir(texto)) {
+      corregir(chat);
+      return true;
+    }
+    avanzar(u, Usuario.LISTO);
+    return false;
+  }
+
+  static boolean pideCorregir(String texto) {
+    String t = simple(texto);
+    return t.length() <= 80 && !t.matches(".*\\d.*")
+        && t.matches(".*\\b(mal|error|equivo[cq]\\w*|corregir|corrige\\w*|corrij\\w*|cambiar|cambia|cambie)\\b.*")
+        && t.matches(".*\\b(registro|(mis|los) datos|nombre|apellidos?|duen[oa]|hectareas?)\\b.*");
+  }
+
+  /** Una finca que ya estaba completa solo cambió un dato: no se repite el resto del registro. */
+  private void corregido(Usuario u, Finca f) {
+    telegram.enviarConBotones(u.getChatId(), "✅ ⟦Corregido⟧\n\n" + ficha(f),
+        List.of(opcionCorregir("✏️ Corregir otro dato", "menu")));
+    fincas.save(f);
+    avanzar(u, Usuario.LISTO);
   }
 
   /** Enlace t.me/bot?start=codigo: entra en la finca de ejemplo. Ninguna otra se abre así. */
@@ -150,7 +243,7 @@ public class FincaServicio implements ApplicationRunner {
   /** Botones de la última pregunta: marcan y desmarcan hasta tocar Listo. */
   public void tocarProducto(long chat, long mensajeId, String producto) {
     Usuario u = usuarios.findById(chat).orElse(null);
-    if (u == null || !Usuario.PRODUCTOS.equals(u.getPaso())) {
+    if (u == null || !marcaProductos(u)) {
       return;
     }
     Finca f = fincas.findById(u.getFincaCodigo()).orElseThrow();
@@ -176,7 +269,11 @@ public class FincaServicio implements ApplicationRunner {
   }
 
   private static boolean terminado(Usuario u) {
-    return Usuario.LISTO.equals(u.getPaso()) || Usuario.OTRA.equals(u.getPaso());
+    return List.of(Usuario.LISTO, Usuario.OTRA, Usuario.CORREGIR).contains(u.getPaso());
+  }
+
+  private static boolean marcaProductos(Usuario u) {
+    return Usuario.PRODUCTOS.equals(u.getPaso()) || Usuario.CORRIGE_PRODUCTOS.equals(u.getPaso());
   }
 
   /** Las fincas de la persona que ya terminaron su registro. */
@@ -337,6 +434,12 @@ public class FincaServicio implements ApplicationRunner {
       telegram.enviar(u.getChatId(), "Ya tienes una finca con ese nombre. Dime otro para no confundirlas.");
       return;
     }
+    Finca completa = enUso(u).orElse(null);
+    if (completa != null) {
+      completa.setNombre(nombre);
+      corregido(u, completa);
+      return;
+    }
     // El dueño es el mismo en todas sus fincas: se pregunta solo en la primera.
     boolean mismoDueno = u.getFincaCodigo() == null && !otras.isEmpty() && otras.getFirst().getDueno() != null;
     String siguiente = mismoDueno ? Usuario.HECTAREAS : Usuario.DUENO;
@@ -353,9 +456,15 @@ public class FincaServicio implements ApplicationRunner {
   }
 
   private void guardarDueno(Usuario u, String texto) {
-    String dueno = limpiar(texto, "(?i)^(el dueño es|la dueña es|me llamo|mi nombre es|se llama|soy) ");
+    String dueno = limpiar(texto, "(?i)^(el dueño es|la dueña es|me llamo|mi nombre es|se llama|soy|es) ");
     if (dueno.isEmpty()) {
       telegram.enviar(u.getChatId(), preguntaDe(Usuario.DUENO));
+      return;
+    }
+    Finca completa = enUso(u).orElse(null);
+    if (completa != null) {
+      completa.setDueno(dueno);
+      corregido(u, completa);
       return;
     }
     telegram.enviar(u.getChatId(), preguntaDe(Usuario.HECTAREAS));
@@ -373,6 +482,11 @@ public class FincaServicio implements ApplicationRunner {
       return;
     }
     Finca f = fincas.findById(u.getFincaCodigo()).orElseThrow();
+    if (!f.getProductos().isEmpty()) {
+      f.setHectareas(hectareas);
+      corregido(u, f);
+      return;
+    }
     preguntarProductos(u.getChatId(), f);
     f.setHectareas(hectareas);
     fincas.save(f);
@@ -398,10 +512,15 @@ public class FincaServicio implements ApplicationRunner {
   }
 
   private void terminar(Usuario u, Finca f) {
+    if (Usuario.CORRIGE_PRODUCTOS.equals(u.getPaso())) {
+      corregido(u, f);
+      return;
+    }
     telegram.enviarConBotones(u.getChatId(), "✅ ⟦¡Listo, ya te conozco!⟧\n\n" + ficha(f)
-        + "\n\nSi algo está mal, escribe /registro.\n\n⟦¿Tienes otra finca?⟧",
+        + "\n\n⟦¿Tienes otra finca?⟧",
         List.of(List.of(Map.of("text", "➕ SÍ, TENGO OTRA", "callback_data", "otra:si")),
-            List.of(Map.of("text", "👍 NO, SOLO ESA", "callback_data", "otra:no"))));
+            List.of(Map.of("text", "👍 NO, SOLO ESA", "callback_data", "otra:no")),
+            opcionCorregir("✏️ ALGO ESTÁ MAL", "menu")));
     fincas.save(f);
     avanzar(u, Usuario.OTRA);
   }
